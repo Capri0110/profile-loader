@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>殷敏 · 2D角色设计师</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Noto+Sans+SC:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #080808;
+    --offwhite: #F0EDE5;
+    --lime: #C8FF00;
+    --dim: #1A1A1A;
+    --mid: #2E2E2E;
+    --muted: #5A5A5A;
+    --red: #FF2D20;
+    --mono: 'DM Mono', monospace;
+    --display: 'Bebas Neue', sans-serif;
+    --cn: 'Noto Sans SC', sans-serif;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--offwhite);
+    font-family: var(--cn);
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.5;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 2px; }
+  ::-webkit-scrollbar-track { background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: var(--lime); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--mid);
+  }
+
+  .hero-left {
+    padding: 60px 50px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    border-right: 1px solid var(--mid);
+  }
+
+  .hero-right {
+    padding: 60px 50px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    position: relative;
+  }
+
+  .hud-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    color: var(--lime);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hud-tag::before {
+    content: '';
+    width: 20px; height: 1px;
+    background: var(--lime);
+  }
+
+  .hero-name {
+    font-family: var(--display);
+    font-size: clamp(100px, 16vw, 220px);
+    line-height: 0.85;
+    letter-spacing: -0.02em;
+    color: var(--offwhite);
+    animation: fadeUp 1s ease both;
+  }
+
+  .hero-name span.accent {
+    color: var(--lime);
+    -webkit-text-stroke: 0px;
+  }
+
+  .hero-en {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    margin-top: 12px;
+    animation: fadeUp 1s 0.2s ease both;
+  }
+
+  .hero-title-block {
+    animation: fadeUp 1s 0.4s ease both;
+  }
+
+  .hero-title-block h2 {
+    font-family: var(--cn);
+    font-weight: 900;
+    font-size: 28px;
+    letter-spacing: 0.05em;
+    line-height: 1.3;
+  }
+
+  .hero-title-block p {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 8px;
+    letter-spacing: 0.15em;
+  }
+
+  /* BIG decorative number */
+  .deco-num {
+    font-family: var(--display);
+    font-size: 340px;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--mid);
+    position: absolute;
+    right: -30px;
+    bottom: -60px;
+    pointer-events: none;
+    user-select: none;
+    animation: fadeUp 1s 0.6s ease both;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--mid);
+    border: 1px solid var(--mid);
+    animation: fadeUp 1s 0.3s ease both;
+  }
+
+  .stat-cell {
+    background: var(--black);
+    padding: 28px 24px;
+    position: relative;
+  }
+
+  .stat-cell .num {
+    font-family: var(--display);
+    font-size: 52px;
+    color: var(--lime);
+    line-height: 1;
+  }
+
+  .stat-cell .label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .hero-meta {
+    animation: fadeUp 1s 0.5s ease both;
+  }
+
+  .hero-meta p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.8;
+    font-weight: 300;
+    max-width: 320px;
+  }
+
+  /* ── SECTION DIVIDER ── */
+  .sec-label {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 60px;
+  }
+
+  .sec-label .sec-num {
+    color: var(--lime);
+    font-size: 10px;
+  }
+
+  .sec-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--mid);
+  }
+
+  /* ── SECTION BASE ── */
+  section {
+    padding: 100px 80px;
+    border-bottom: 1px solid var(--mid);
+  }
+
+  /* ── EDUCATION ── */
+  .edu-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    background: var(--mid);
+  }
+
+  .edu-card {
+    background: var(--black);
+    padding: 50px 40px;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+
+  .edu-card:hover {
+    background: var(--dim);
+  }
+
+  .edu-card::after {
+    content: attr(data-year);
+    position: absolute;
+    right: 30px;
+    top: 30px;
+    font-family: var(--display);
+    font-size: 80px;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--mid);
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .edu-card .degree {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--lime);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .edu-card h3 {
+    font-family: var(--cn);
+    font-weight: 900;
+    font-size: 26px;
+    margin-bottom: 4px;
+  }
+
+  .edu-card .school-en {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    margin-bottom: 24px;
+  }
+
+  .edu-card .period {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .edu-card .desc {
+    margin-top: 20px;
+    font-size: 13px;
+    color: #888;
+    line-height: 1.8;
+    font-weight: 300;
+  }
+
+  /* ── WORK EXPERIENCE ── */
+  .work-layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 0;
+  }
+
+  .work-sidebar {
+    border-right: 1px solid var(--mid);
+    padding-right: 50px;
+    padding-top: 10px;
+  }
+
+  .work-sidebar .company-logo {
+    width: 50px; height: 50px;
+    border: 1px solid var(--mid);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--display);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  .work-sidebar h3 {
+    font-family: var(--cn);
+    font-weight: 900;
+    font-size: 36px;
+    line-height: 1.1;
+  }
+
+  .work-sidebar .role {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--lime);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-top: 12px;
+    margin-bottom: 8px;
+  }
+
+  .work-sidebar .period {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .work-sidebar .duration {
+    display: inline-block;
+    margin-top: 20px;
+    background: var(--lime);
+    color: var(--black);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 5px 12px;
+    letter-spacing: 0.15em;
+    font-weight: 500;
+  }
+
+  .work-content {
+    padding-left: 60px;
+  }
+
+  .work-tagline {
+    font-size: 15px;
+    color: #888;
+    line-height: 1.8;
+    font-weight: 300;
+    margin-bottom: 40px;
+    max-width: 500px;
+  }
+
+  .work-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .work-item {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    border-top: 1px solid var(--mid);
+    padding: 28px 0;
+    transition: all 0.2s;
+  }
+
+  .work-item:hover .work-item-title {
+    color: var(--lime);
+  }
+
+  .work-item-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding-top: 3px;
+    transition: color 0.2s;
+  }
+
+  .work-item-desc {
+    font-size: 13px;
+    color: #888;
+    line-height: 1.9;
+    font-weight: 300;
+  }
+
+  /* ── PROJECTS ── */
+  .projects-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .project-row {
+    display: grid;
+    grid-template-columns: 80px 1fr 1fr;
+    border-top: 1px solid var(--mid);
+    padding: 50px 0;
+    gap: 40px;
+    transition: background 0.3s;
+    position: relative;
+  }
+
+  .project-row::before {
+    content: '';
+    position: absolute;
+    left: 0; bottom: 0; top: 0;
+    width: 0;
+    background: var(--dim);
+    transition: width 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    z-index: -1;
+  }
+
+  .project-row:hover::before {
+    width: 100%;
+  }
+
+  .proj-num {
+    font-family: var(--display);
+    font-size: 14px;
+    color: var(--lime);
+    letter-spacing: 0.1em;
+    padding-top: 5px;
+  }
+
+  .proj-left h3 {
+    font-family: var(--cn);
+    font-weight: 900;
+    font-size: 22px;
+    margin-bottom: 8px;
+    line-height: 1.3;
+  }
+
+  .proj-client {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--lime);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .proj-tags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  .proj-tag {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    border: 1px solid var(--mid);
+    padding: 4px 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  .project-row:hover .proj-tag {
+    border-color: var(--muted);
+  }
+
+  .proj-right {
+    font-size: 13px;
+    color: #888;
+    line-height: 1.9;
+    font-weight: 300;
+    padding-top: 5px;
+  }
+
+  .proj-highlights {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .proj-highlight {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 12px;
+    color: #666;
+  }
+
+  .proj-highlight::before {
+    content: '→';
+    color: var(--lime);
+    font-family: var(--mono);
+    flex-shrink: 0;
+  }
+
+  /* ── SKILLS ── */
+  .skills-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+  }
+
+  .skill-group h3 {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--lime);
+    text-transform: uppercase;
+    margin-bottom: 32px;
+  }
+
+  .skill-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .skill-bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .skill-bar-header {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .skill-bar-track {
+    height: 2px;
+    background: var(--mid);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .skill-bar-fill {
+    height: 100%;
+    background: var(--lime);
+    transform-origin: left;
+    animation: barGrow 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+  }
+
+  @keyframes barGrow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  .software-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    background: var(--mid);
+  }
+
+  .software-cell {
+    background: var(--black);
+    padding: 20px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    transition: all 0.3s;
+    cursor: default;
+  }
+
+  .software-cell:hover {
+    background: var(--lime);
+    color: var(--black);
+  }
+
+  .strengths-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .strength-item {
+    border-top: 1px solid var(--mid);
+    padding: 24px 0;
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 20px;
+    transition: all 0.2s;
+  }
+
+  .strength-item:hover .strength-title {
+    color: var(--lime);
+  }
+
+  .strength-title {
+    font-family: var(--cn);
+    font-weight: 700;
+    font-size: 14px;
+    transition: color 0.2s;
+    line-height: 1.5;
+  }
+
+  .strength-desc {
+    font-size: 12px;
+    color: #666;
+    line-height: 1.8;
+    font-weight: 300;
+  }
+
+  /* ── CONTACT ── */
+  .contact-section {
+    min-height: 60vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 100px 80px;
+    position: relative;
+    overflow: hidden;
+    border-bottom: none;
+  }
+
+  .contact-section::before {
+    content: 'CONTACT';
+    font-family: var(--display);
+    font-size: 30vw;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--mid);
+    position: absolute;
+    bottom: -60px;
+    left: -20px;
+    pointer-events: none;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .contact-cta {
+    font-family: var(--display);
+    font-size: clamp(40px, 7vw, 90px);
+    line-height: 1.05;
+    max-width: 700px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .contact-cta .hl {
+    color: var(--lime);
+  }
+
+  .contact-info {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 60px;
+    position: relative;
+    z-index: 1;
+    align-items: end;
+  }
+
+  .contact-item .label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .contact-item .value {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--offwhite);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .contact-item .value:hover {
+    color: var(--lime);
+  }
+
+  .footer-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--mid);
+    padding-top: 30px;
+    margin-top: 0px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .footer-line span {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── FLOATING NAV ── */
+  .nav {
+    position: fixed;
+    top: 30px;
+    right: 40px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-end;
+  }
+
+  .nav a {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav a::after {
+    content: '';
+    width: 16px;
+    height: 1px;
+    background: var(--muted);
+    transition: all 0.2s;
+  }
+
+  .nav a:hover {
+    color: var(--lime);
+  }
+
+  .nav a:hover::after {
+    width: 28px;
+    background: var(--lime);
+  }
+
+  /* ── SCAN LINE (decorative) ── */
+  .scanline {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--lime), transparent);
+    opacity: 0.4;
+    animation: scan 4s linear infinite;
+    pointer-events: none;
+    position: fixed;
+    top: 0;
+    z-index: 50;
+  }
+
+  @keyframes scan {
+    from { top: 0; }
+    to { top: 100vh; }
+  }
+
+  /* ── SECTION HEADER ── */
+  .sec-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 60px;
+  }
+
+  .sec-header h2 {
+    font-family: var(--display);
+    font-size: 72px;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+  }
+
+  /* ── INLINE HIGHLIGHT ── */
+  .hl-lime { color: var(--lime); }
+
+  /* ── BLINKING CURSOR ── */
+  .blink {
+    display: inline-block;
+    width: 3px;
+    height: 1em;
+    background: var(--lime);
+    vertical-align: middle;
+    margin-left: 4px;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* scroll reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="#edu">教育</a>
+  <a href="#work">经历</a>
+  <a href="#projects">项目</a>
+  <a href="#skills">技能</a>
+  <a href="#contact">联系</a>
+</nav>
+
+<!-- ══ HERO ══ -->
+<section class="hero" id="top">
+  <div class="hero-left">
+    <div>
+      <div class="hud-tag">PORTFOLIO 2026 · 2D CHARACTER DESIGNER</div>
+      <div style="margin-top: 40px;">
+        <div class="hero-name">YIN<br><span class="accent">MIN</span></div>
+        <div class="hero-en">殷 敏 · YIN MIN · SHENZHEN, CHINA</div>
+      </div>
+    </div>
+
+    <div class="hero-title-block">
+      <h2>2D 角色设计师<br><span class="hl-lime">/</span> 游戏美术</h2>
+      <p>GAME ARTIST · CONCEPT DESIGNER · VISUAL CREATOR</p>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="deco-num">殷</div>
+
+    <div class="stats-grid">
+      <div class="stat-cell">
+        <div class="num">5+</div>
+        <div class="label">年工作经验</div>
+      </div>
+      <div class="stat-cell">
+        <div class="num">3+</div>
+        <div class="label">大型外包项目</div>
+      </div>
+      <div class="stat-cell">
+        <div class="num">硕士</div>
+        <div class="label">华东师范大学</div>
+      </div>
+      <div class="stat-cell" style="background: var(--lime);">
+        <div class="num" style="color: var(--black);">AAA</div>
+        <div class="label" style="color: #333;">游戏美术标准</div>
+      </div>
+    </div>
+
+    <div class="hero-meta" style="margin-top: 40px;">
+      <p>拥有扎实的美术理论基础与丰富的游戏行业实战经验，擅长2D角色设计与概念创作，具备从概念到落地的全流程设计能力。曾参与 Fortnite、英雄联盟等国际顶级IP项目合作。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══ EDUCATION ══ -->
+<section id="edu">
+  <div class="sec-header reveal">
+    <h2>教育<br>背景</h2>
+    <div class="hud-tag">01 / EDUCATION</div>
+  </div>
+
+  <div class="edu-grid reveal">
+    <div class="edu-card" data-year="21">
+      <div class="degree">· Master of Fine Arts ·</div>
+      <h3>华东师范大学</h3>
+      <div class="school-en">EAST CHINA NORMAL UNIVERSITY</div>
+      <div class="period" style="font-family: var(--mono); font-size: 11px; color: var(--muted);">2018 — 2021</div>
+      <div class="desc">专注视觉艺术与数字媒体设计研究，系统学习艺术理论、设计方法论及创作实践。培养扎实的美术功底与创新设计思维，为游戏美术设计奠定深厚理论基础。</div>
+    </div>
+    <div class="edu-card" data-year="18">
+      <div class="degree">· Bachelor of Arts ·</div>
+      <h3>苏州大学</h3>
+      <div class="school-en">SOOCHOW UNIVERSITY</div>
+      <div class="period" style="font-family: var(--mono); font-size: 11px; color: var(--muted);">2014 — 2018</div>
+      <div class="desc">接受系统的艺术基础训练，涵盖素描、色彩、构图等传统美术技能，同时涉猎数字艺术设计，构建全面的艺术素养与创作能力。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ WORK EXPERIENCE ══ -->
+<section id="work">
+  <div class="sec-header reveal">
+    <h2>工作<br>经历</h2>
+    <div class="hud-tag">02 / EXPERIENCE</div>
+  </div>
+
+  <div class="work-layout reveal">
+    <div class="work-sidebar">
+      <div class="company-logo">TENCENT</div>
+      <h3>腾讯</h3>
+      <div class="role">2D 角色设计师</div>
+      <div class="period" style="font-family: var(--mono); font-size: 11px; color: var(--muted);">2021.07 — 2026.03</div>
+      <div class="duration">4 年 9 个月</div>
+    </div>
+
+    <div class="work-content">
+      <p class="work-tagline">在腾讯游戏部门担任2D角色设计师，参与多款重磅游戏的角色设计与美术制作，积累了丰富的AAA级游戏美术经验。</p>
+
+      <div class="work-items">
+        <div class="work-item">
+          <div class="work-item-title">角色概念设计</div>
+          <div class="work-item-desc">负责游戏角色的概念设计、原画绘制及美术风格把控，从草图到精稿的全流程创作，确保角色设计符合游戏世界观与美术风格要求。</div>
+        </div>
+        <div class="work-item">
+          <div class="work-item-title">团队协作</div>
+          <div class="work-item-desc">与策划、3D美术、动画团队紧密配合，参与角色设计评审与优化，确保设计意图在后续制作环节中的准确传达与实现。</div>
+        </div>
+        <div class="work-item">
+          <div class="work-item-title">创意贡献</div>
+          <div class="work-item-desc">参与角色设计方向的创意讨论，提出创新性设计方案，为游戏角色的视觉表现与玩家体验贡献专业意见。</div>
+        </div>
+        <div class="work-item" style="border-bottom: 1px solid var(--mid);">
+          <div class="work-item-title">核心成就</div>
+          <div class="work-item-desc">参与多个重要项目的角色设计工作，设计作品获得团队与玩家的高度认可，积累了丰富的商业游戏美术设计经验。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ PROJECTS ══ -->
+<section id="projects">
+  <div class="sec-header reveal">
+    <h2>项目<br>经验</h2>
+    <div class="hud-tag">03 / PROJECTS</div>
+  </div>
+
+  <div class="projects-list">
+    <!-- Project 01 -->
+    <div class="project-row reveal">
+      <div class="proj-num">01<span class="blink"></span></div>
+      <div class="proj-left">
+        <div class="proj-client">EPIC GAMES · INTERNATIONAL IP</div>
+        <h3>堡垒之夜<br>外包合作</h3>
+        <div class="proj-tags">
+          <span class="proj-tag">角色皮肤</span>
+          <span class="proj-tag">3A级别</span>
+          <span class="proj-tag">跨国协作</span>
+          <span class="proj-tag">概念设计</span>
+        </div>
+      </div>
+      <div class="proj-right">
+        <p>参与全球用户量最大的战术竞技游戏之一的角色皮肤设计外包工作，以国际3A级美术标准输出高质量成果。</p>
+        <div class="proj-highlights">
+          <div class="proj-highlight">完成角色皮肤的概念设计与原画绘制，深度适配游戏美术风格</div>
+          <div class="proj-highlight">与 Epic Games 美术团队直接沟通协作，迭代优化设计方案</div>
+          <div class="proj-highlight">按时交付高质量美术资源，满足国际项目严格的时间节点</div>
+          <div class="proj-highlight">积累跨文化团队协作经验与国际化视野</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Project 02 -->
+    <div class="project-row reveal">
+      <div class="proj-num">02</div>
+      <div class="proj-left">
+        <div class="proj-client">RIOT GAMES × KFC · 跨界联名</div>
+        <h3>英雄联盟 ×<br>肯德基联名</h3>
+        <div class="proj-tags">
+          <span class="proj-tag">商业设计</span>
+          <span class="proj-tag">品牌联动</span>
+          <span class="proj-tag">跨界合作</span>
+          <span class="proj-tag">主视觉</span>
+        </div>
+      </div>
+      <div class="proj-right">
+        <p>参与英雄联盟与肯德基的高影响力跨界联名活动，深度融合游戏IP与快消品牌视觉语言，覆盖线上线下全渠道传播。</p>
+        <div class="proj-highlights">
+          <div class="proj-highlight">主导联名活动主视觉设计，包括海报及宣传物料全套制作</div>
+          <div class="proj-highlight">创意融合游戏角色与品牌元素，兼顾玩家情感与商业诉求</div>
+          <div class="proj-highlight">设计触达数百万游戏玩家与消费者，在社交媒体引发广泛传播</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Project 03 -->
+    <div class="project-row reveal">
+      <div class="proj-num">03</div>
+      <div class="proj-left">
+        <div class="proj-client">TENCENT · 品牌活动</div>
+        <h3>腾讯70周年<br>国庆宣传</h3>
+        <div class="proj-tags">
+          <span class="proj-tag">品牌传播</span>
+          <span class="proj-tag">情感设计</span>
+          <span class="proj-tag">H5 交互</span>
+          <span class="proj-tag">多媒体</span>
+        </div>
+      </div>
+      <div class="proj-right">
+        <p>参与腾讯官方国庆70周年大型品牌宣传项目，在庄重主题与亲民风格之间找到设计平衡点，作品经腾讯官方渠道广泛传播。</p>
+        <div class="proj-highlights">
+          <div class="proj-highlight">负责国庆主题主视觉海报与宣传图系列设计</div>
+          <div class="proj-highlight">参与移动端 H5 互动页面与视频素材的视觉元素制作</div>
+          <div class="proj-highlight">将企业文化与国家情怀有机融合，获内部及外部用户高度认可</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ SKILLS ══ -->
+<section id="skills">
+  <div class="sec-header reveal">
+    <h2>专业<br>技能</h2>
+    <div class="hud-tag">04 / SKILLS</div>
+  </div>
+
+  <div class="skills-layout reveal">
+    <!-- left -->
+    <div class="skill-group">
+      <h3>· 美术设计能力 ·</h3>
+      <div class="skill-bars">
+        <div class="skill-bar-row">
+          <div class="skill-bar-header"><span>2D 角色设计</span><span class="hl-lime">95</span></div>
+          <div class="skill-bar-track"><div class="skill-bar-fill" style="width: 95%;"></div></div>
+        </div>
+        <div class="skill-bar-row">
+          <div class="skill-bar-header"><span>美术风格把控</span><span class="hl-lime">92</span></div>
+          <div class="skill-bar-track"><div class="skill-bar-fill" style="width: 92%;"></div></div>
+        </div>
+        <div class="skill-bar-row">
+          <div class="skill-bar-header"><span>概念设计</span><span class="hl-lime">90</span></div>
+          <div class="skill-bar-track"><div class="skill-bar-fill" style="width: 90%;"></div></div>
+        </div>
+        <div class="skill-bar-row">
+          <div class="skill-bar-header"><span>插画绘制</span><span class="hl-lime">88</span></div>
+          <div class="skill-bar-track"><div class="skill-bar-fill" style="width: 88%;"></div></div>
+        </div>
+      </div>
+
+      <h3 style="margin-top: 50px;">· 软件工具 ·</h3>
+      <div class="software-grid">
+        <div class="software-cell">Photoshop</div>
+        <div class="software-cell">Illustrator</div>
+        <div class="software-cell">Sketch</div>
+        <div class="software-cell">Clip Studio</div>
+        <div class="software-cell">Blender</div>
+        <div class="software-cell">Procreate</div>
+      </div>
+    </div>
+
+    <!-- right -->
+    <div class="skill-group">
+      <h3>· 个人优势 ·</h3>
+      <div class="strengths-list">
+        <div class="strength-item">
+          <div class="strength-title">学术背景深厚</div>
+          <div class="strength-desc">华东师范大学美术学硕士，具备从理论高度指导设计实践的能力。</div>
+        </div>
+        <div class="strength-item">
+          <div class="strength-title">大厂实战经验</div>
+          <div class="strength-desc">腾讯4年+游戏美术经历，熟悉AAA级制作流程与标准，全流程执行能力。</div>
+        </div>
+        <div class="strength-item">
+          <div class="strength-title">国际化视野</div>
+          <div class="strength-desc">参与 Fortnite 等国际顶级项目，具备跨文化沟通与协作能力。</div>
+        </div>
+        <div class="strength-item">
+          <div class="strength-title">商业设计能力</div>
+          <div class="strength-desc">丰富跨界合作经验，能在艺术性与商业价值之间精准把握平衡。</div>
+        </div>
+        <div class="strength-item">
+          <div class="strength-title">高效执行力</div>
+          <div class="strength-desc">出色的时间管理与项目管理能力，适应快节奏游戏开发环境。</div>
+        </div>
+        <div class="strength-item" style="border-bottom: 1px solid var(--mid);">
+          <div class="strength-title">持续学习</div>
+          <div class="strength-desc">持续关注行业趋势与新技术，保持创新，致力于创作打动人心的视觉作品。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ CONTACT ══ -->
+<section class="contact-section" id="contact">
+  <div class="sec-label reveal" style="margin-bottom: 60px;">
+    <span class="sec-num">05</span>
+    CONTACT
+  </div>
+
+  <div class="contact-cta reveal">
+    LET'S BUILD<br>SOMETHING<br><span class="hl-lime">ICONIC.</span>
+  </div>
+
+  <div style="margin-top: 60px; position: relative; z-index: 1;" class="reveal">
+    <div class="contact-info">
+      <div class="contact-item">
+        <div class="label">· EMAIL ·</div>
+        <a href="mailto:619652166@qq.com" class="value">619652166@qq.com</a>
+      </div>
+      <div class="contact-item">
+        <div class="label">· PHONE ·</div>
+        <div class="value">173-2132-3695</div>
+      </div>
+      <div class="contact-item">
+        <div class="label">· LOCATION ·</div>
+        <div class="value">深圳 · SHENZHEN</div>
+      </div>
+    </div>
+
+    <div class="footer-line" style="margin-top: 60px;">
+      <span>殷敏 · YIN MIN · 2D CHARACTER DESIGNER</span>
+      <span>© 2026 · ALL RIGHTS RESERVED</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(r => observer.observe(r));
+
+  // Stagger children
+  document.querySelectorAll('.reveal').forEach((el, i) => {
+    el.style.transitionDelay = `${(i % 4) * 0.08}s`;
+  });
+</script>
+</body>
+</html>
